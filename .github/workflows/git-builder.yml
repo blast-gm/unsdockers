@@ -1,0 +1,42 @@
+name: build git-builder
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - git-builder/**
+jobs:
+  push:
+    name: "unsdockers:git-builder_${{ matrix.tag }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        tag:
+          - builder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+        with:
+          buildkitd-flags: --debug
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./git-builder
+          file: ./git-builder/${{ matrix.tag }}/Dockerfile
+          # so amd64: varios JDK + Android SDK ja deixam a imagem pesada,
+          # e os nodes de producao sao x86_64 - nao vale emular arm64 via
+          # QEMU no runner so pra algo que nunca roda ali.
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/blast-gm/unsdockers:git-builder_${{ matrix.tag }}
+            ghcr.io/blast-gm/unsdockers:git-builder_${{ matrix.tag }}_${{ github.sha }}
