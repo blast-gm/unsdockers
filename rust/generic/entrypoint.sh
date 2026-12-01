@@ -18,23 +18,27 @@ export HOME=/home/container
 export PORT="${SERVER_PORT:-8080}"
 # So /home/container e gravavel aqui - o resto do sistema de arquivos
 # (incluindo /usr/local/rustup, onde o toolchain foi instalado no build da
-# imagem) e somente leitura. RUSTUP_TOOLCHAIN sozinho nao basta: o `cargo`
-# do PATH padrao e so um atalho do rustup, que sincroniza/verifica o
-# toolchain (escrevendo em /usr/local/rustup/tmp) toda vez que roda, mesmo
-# com o toolchain ja fixado - e falha com "Read-only file system". Apontar
-# o PATH direto pro binario real do toolchain pula o rustup inteiro.
-ARCH=$(uname -m)
-case "$ARCH" in
-    x86_64) RUST_TARGET_TRIPLE="x86_64-unknown-linux-gnu" ;;
-    aarch64) RUST_TARGET_TRIPLE="aarch64-unknown-linux-gnu" ;;
-    *) RUST_TARGET_TRIPLE="${ARCH}-unknown-linux-gnu" ;;
-esac
-RUST_TOOLCHAIN_DIR="/usr/local/rustup/toolchains/${RUST_CHANNEL:-stable}-${RUST_TARGET_TRIPLE}"
-if [ -d "$RUST_TOOLCHAIN_DIR/bin" ]; then
+# imagem, e /usr/local/cargo, o CARGO_HOME padrao da imagem) e somente
+# leitura. RUSTUP_TOOLCHAIN sozinho nao basta: o `cargo` do PATH padrao e
+# so um atalho do rustup, que sincroniza/verifica o toolchain (escrevendo
+# em /usr/local/rustup/tmp) toda vez que roda, mesmo com o toolchain ja
+# fixado - e falha com "Read-only file system". Apontar o PATH direto pro
+# binario real do (unico) toolchain instalado na imagem pula o rustup
+# inteiro - o nome do diretorio nao segue um padrao fixo (pode ser
+# "1.100.1-x86_64-unknown-linux-gnu" ou "stable-x86_64-unknown-linux-gnu"
+# dependendo de como foi instalado), entao descobre qual e, em vez de adivinhar.
+RUST_TOOLCHAIN_DIR=$(find /usr/local/rustup/toolchains -mindepth 1 -maxdepth 1 -type d | head -n1)
+if [ -n "$RUST_TOOLCHAIN_DIR" ] && [ -d "$RUST_TOOLCHAIN_DIR/bin" ]; then
     export PATH="${RUST_TOOLCHAIN_DIR}/bin:${PATH}"
 else
-    echo "AVISO: nao encontrei ${RUST_TOOLCHAIN_DIR}/bin - usando cargo/rustc do PATH padrao (via rustup)."
+    echo "AVISO: nenhum toolchain encontrado em /usr/local/rustup/toolchains - usando cargo/rustc do PATH padrao (via rustup)."
 fi
+
+# CARGO_HOME da imagem (/usr/local/cargo) tambem e somente leitura - o
+# registry de dependencias baixadas (~/.cargo/registry) precisa de um lugar
+# gravavel, senao a primeira dependencia baixada ja derruba o build.
+export CARGO_HOME="$HOME/.cargo"
+mkdir -p "$CARGO_HOME"
 
 WORKDIR="/home/container"
 
