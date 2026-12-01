@@ -16,6 +16,13 @@ export HOME=/home/container
 # Convencao comum pra apps Rust que leem a porta do ambiente. Quem nao usa
 # isso (ex: bind fixo num arquivo de config proprio) resolve no seu boot.sh.
 export PORT="${SERVER_PORT:-8080}"
+# So /home/container e gravavel aqui - o resto do sistema de arquivos
+# (incluindo /usr/local/rustup, onde o toolchain foi instalado no build da
+# imagem) e somente leitura. Sem isto, um projeto com rust-toolchain.toml
+# faz o rustup tentar "sincronizar" o toolchain (escrever em
+# /usr/local/rustup/tmp) e falha com "Read-only file system". Fixando o
+# toolchain aqui, ele nunca olha pro arquivo do projeto.
+export RUSTUP_TOOLCHAIN="${RUST_CHANNEL:-stable}"
 
 WORKDIR="/home/container"
 

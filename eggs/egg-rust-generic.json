@@ -89,6 +89,16 @@
             "field_type": "text"
         },
         {
+            "name": "Rust Channel",
+            "description": "Toolchain Rust a usar (stable, beta ou nightly). So /home/container e gravavel aqui, entao isto ignora de proposito qualquer rust-toolchain.toml do projeto (ler ele faria o rustup tentar sincronizar em /usr/local/rustup, que e somente leitura).",
+            "env_variable": "RUST_CHANNEL",
+            "default_value": "stable",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
             "name": "Cargo Package",
             "description": "Nome do pacote a compilar num workspace Cargo (equivale a 'cargo build -p NOME'). Vazio = compila o crate da raiz/subpasta.",
             "env_variable": "CARGO_PACKAGE",
