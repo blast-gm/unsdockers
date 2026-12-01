@@ -34,13 +34,26 @@ fi
 
 if [ ! -d "$REPO_DIR/.git" ]; then
     echo "Clonando $GIT_REPOSITORY (branch $GIT_BRANCH)..."
-    git clone --branch "$GIT_BRANCH" --depth 1 "$CLONE_URL" "$REPO_DIR"
-elif [ "${AUTO_UPDATE:-true}" = "true" ]; then
-    echo "Atualizando $REPO_DIR..."
-    git -C "$REPO_DIR" fetch --depth 1 origin "$GIT_BRANCH"
-    git -C "$REPO_DIR" reset --hard "origin/$GIT_BRANCH"
+    rm -rf "$REPO_DIR"
+    if ! git clone --branch "$GIT_BRANCH" --depth 1 "$CLONE_URL" "$REPO_DIR"; then
+        echo "ERRO: falha ao clonar $GIT_REPOSITORY. Repositorio privado sem (ou com) GIT_TOKEN invalido?"
+        exit 1
+    fi
 else
-    echo "AUTO_UPDATE=false - usando o checkout existente sem atualizar."
+    # Reaplica a URL (com token, se houver) a cada boot: um clone anterior
+    # sem token, ou um token trocado depois, nao pode deixar o fetch usando
+    # a URL antiga guardada no remote.
+    git -C "$REPO_DIR" remote set-url origin "$CLONE_URL"
+    if [ "${AUTO_UPDATE:-true}" = "true" ]; then
+        echo "Atualizando $REPO_DIR..."
+        if ! git -C "$REPO_DIR" fetch --depth 1 origin "$GIT_BRANCH" \
+            || ! git -C "$REPO_DIR" reset --hard "origin/$GIT_BRANCH"; then
+            echo "ERRO: falha ao atualizar $REPO_DIR (git fetch/reset)."
+            exit 1
+        fi
+    else
+        echo "AUTO_UPDATE=false - usando o checkout existente sem atualizar."
+    fi
 fi
 
 cd "$REPO_DIR"
@@ -71,7 +84,10 @@ if [ -n "${CARGO_BUILD_ARGS:-}" ]; then
 fi
 
 echo "Compilando: ${BUILD_CMD[*]}"
-"${BUILD_CMD[@]}"
+if ! "${BUILD_CMD[@]}"; then
+    echo "ERRO: cargo build falhou."
+    exit 1
+fi
 
 if [ -n "${BIN_PATH:-}" ]; then
     BIN="$BIN_PATH"
