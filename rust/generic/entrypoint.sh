@@ -28,8 +28,12 @@ REPO_DIR="/home/container/app"
 
 CLONE_URL="$GIT_REPOSITORY"
 if [ -n "${GIT_TOKEN:-}" ]; then
-    # So entra na URL usada pro git, nunca e impressa/logada.
+    # So entra na URL usada pro git, nunca e impressa/logada - so o tamanho,
+    # pra diagnosticar se a variavel chegou inteira no container.
+    echo "GIT_TOKEN presente, tamanho=${#GIT_TOKEN}"
     CLONE_URL=$(echo "$GIT_REPOSITORY" | sed -E "s#https://#https://${GIT_TOKEN}@#")
+else
+    echo "GIT_TOKEN vazio/nao definido."
 fi
 
 if [ ! -d "$REPO_DIR/.git" ]; then
