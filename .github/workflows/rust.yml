@@ -1,14 +1,16 @@
-name: build minecraft
+name: build rust
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 1"
   push:
     branches:
       - main
     paths:
-      - minecraft/**
+      - rust/**
 jobs:
   push:
-    name: "unsdockers:minecraft_${{ matrix.tag }}"
+    name: "unsdockers:rust_${{ matrix.tag }}"
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -17,9 +19,10 @@ jobs:
       fail-fast: false
       matrix:
         tag:
-          - sarielserver
+          - generic
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
         with:
           buildkitd-flags: --debug
@@ -30,13 +33,10 @@ jobs:
           password: ${{ secrets.REGISTRY_TOKEN }}
       - uses: docker/build-push-action@v5
         with:
-          context: ./minecraft
-          file: ./minecraft/${{ matrix.tag }}/Dockerfile
-          # so amd64: compilar o Rust pra arm64 via QEMU no runner do CI
-          # fica pesado demais pra algo que nao roda em producao ali
-          # (mesma licao do manga-ocr).
-          platforms: linux/amd64
+          context: ./rust
+          file: ./rust/${{ matrix.tag }}/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/blast-gm/unsdockers:minecraft_${{ matrix.tag }}
-            ghcr.io/blast-gm/unsdockers:minecraft_${{ matrix.tag }}_${{ github.sha }}
+            ghcr.io/blast-gm/unsdockers:rust_${{ matrix.tag }}
+            ghcr.io/blast-gm/unsdockers:rust_${{ matrix.tag }}_${{ github.sha }}

@@ -1,0 +1,142 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:rust_generic (rust/generic neste repositorio). Generica: nao sabe nada sobre nenhum projeto Rust especifico. Clona o GIT_REPOSITORY e compila com cargo; um projeto que precisa de passos proprios (gerar config, compilar um artefato extra, etc) coloca isso num .pterodactyl/boot.sh no SEU repositorio.",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-01T00:00:00+00:00",
+    "name": "Rust (generica, qualquer projeto)",
+    "author": "blastlindu@gmail.com",
+    "description": "Clona um repositorio git e compila/roda com cargo. Serve pra qualquer projeto em Rust, nao e especifica de nenhum (ex: SarielServer usa esta egg, nao uma egg propria). Se o repositorio tiver um .pterodactyl/boot.sh, ele assume o build/execucao; senao, a egg compila um unico crate/binario com as variaveis abaixo.",
+    "features": null,
+    "docker_images": {
+        "Rust (generica)": "ghcr.io/blast-gm/unsdockers:rust_generic"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar aqui: o clone e o build do projeto rodam dentro do\n# proprio entrypoint, no boot do servidor (nao no passo de instalacao da\n# egg) - assim GIT_TOKEN/GIT_BRANCH podem ser trocados e re-clonados sem\n# precisar reinstalar o servidor do zero.\nmkdir -p /mnt/server\necho \"OK: a imagem rust_generic clona e compila o projeto no boot, nao aqui.\"\n",
+            "container": "alpine:3.4",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Git Repository",
+            "description": "URL HTTPS do repositorio git a clonar (ex: https://github.com/blast-gm/SarielServer).",
+            "env_variable": "GIT_REPOSITORY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|starts_with:https://",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Branch",
+            "description": "Branch a clonar.",
+            "env_variable": "GIT_BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Token",
+            "description": "Token de acesso (GitHub PAT, etc) se o repositorio for privado. Vazio para repositorio publico. NUNCA e impresso no boot.log.",
+            "env_variable": "GIT_TOKEN",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Subdir",
+            "description": "Subpasta dentro do repositorio onde compilar (vazio = raiz do repositorio).",
+            "env_variable": "GIT_SUBDIR",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update",
+            "description": "Se true, faz git fetch + reset --hard na branch a cada boot antes de (re)compilar. Se false, so clona uma vez e nunca atualiza sozinho.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Cargo Package",
+            "description": "Nome do pacote a compilar num workspace Cargo (equivale a 'cargo build -p NOME'). Vazio = compila o crate da raiz/subpasta.",
+            "env_variable": "CARGO_PACKAGE",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Cargo Target",
+            "description": "Target triple opcional (ex: wasm32-wasip2). Vazio = compila nativo para o host. So faz sentido se o binario resultante for de fato executavel aqui.",
+            "env_variable": "CARGO_TARGET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Cargo Build Args",
+            "description": "Argumentos extras pro 'cargo build' (ex: --features foo,bar).",
+            "env_variable": "CARGO_BUILD_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Build Profile",
+            "description": "release ou debug.",
+            "env_variable": "BUILD_PROFILE",
+            "default_value": "release",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:release,debug",
+            "field_type": "text"
+        },
+        {
+            "name": "Binary Path",
+            "description": "Caminho do binario a executar, relativo a pasta onde o build rodou (vazio = detecta como target/<profile>/<Cargo Package ou nome da pasta>).",
+            "env_variable": "BIN_PATH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Start Args",
+            "description": "Argumentos de linha de comando passados pro binario ao executar.",
+            "env_variable": "START_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        }
+    ]
+}
