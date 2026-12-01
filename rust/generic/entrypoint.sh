@@ -1,10 +1,13 @@
 #!/bin/bash
 # Egg generica pra QUALQUER projeto em Rust - nao sabe nada sobre nenhum
-# projeto especifico. Clona um repositorio git, compila com cargo e roda
-# o binario resultante. Um projeto que precisa de passos proprios (gerar
-# config, compilar um artefato extra tipo um plugin wasm, etc) coloca
-# isso num script .pterodactyl/boot.sh dentro do SEU PROPRIO repositorio -
-# essa egg so detecta e delega pra ele, nunca o contrario.
+# projeto especifico. Git e OPCIONAL (USE_GIT=false por padrao): sem ele,
+# a egg so compila/roda o que ja estiver em /home/container (enviado por
+# SFTP, por exemplo - um binario pronto, ou o codigo-fonte). Com
+# USE_GIT=true, clona/atualiza um repositorio antes disso. Um projeto que
+# precisa de passos proprios (gerar config, compilar um artefato extra tipo
+# um plugin wasm, etc) coloca isso num script .pterodactyl/boot.sh dentro
+# do SEU PROPRIO repositorio/upload - essa egg so detecta e delega pra ele,
+# nunca o contrario.
 cd /home/container
 exec > >(tee -a /home/container/boot.log) 2>&1
 echo "=== boot $(date -u +%FT%TZ) ==="
@@ -13,38 +16,41 @@ export HOME=/home/container
 # Convencao comum pra apps Rust que leem a porta do ambiente. Quem nao usa
 # isso (ex: bind fixo num arquivo de config proprio) resolve no seu boot.sh.
 export PORT="${SERVER_PORT:-8080}"
-# Sem isto, um git clone/fetch sem credenciais numa URL privada FICA PRESO
-# esperando usuario/senha pra sempre (nao ha TTY aqui pra perguntar e nem
-# pra cancelar) em vez de falhar na hora com uma mensagem de erro.
-export GIT_TERMINAL_PROMPT=0
 
-if [ -z "${GIT_REPOSITORY:-}" ]; then
-    echo "ERRO: defina a variavel GIT_REPOSITORY da egg (URL do repositorio git a clonar)."
-    exit 1
-fi
+WORKDIR="/home/container"
 
-GIT_BRANCH="${GIT_BRANCH:-main}"
-REPO_DIR="/home/container/app"
-
-# Autentica via header HTTP (mesma tecnica do actions/checkout do GitHub)
-# em vez de token embutido na URL: um token na URL pode ser pego/trocado por
-# um credential helper global configurado na imagem/node, o header no
-# comando nao passa por nenhum helper.
-GIT_ARGS=()
-if [ -n "${GIT_TOKEN:-}" ]; then
-    AUTH_HEADER="Authorization: Basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w 0)"
-    GIT_ARGS=(-c "http.extraHeader=${AUTH_HEADER}")
-fi
-
-if [ ! -d "$REPO_DIR/.git" ]; then
-    echo "Clonando $GIT_REPOSITORY (branch $GIT_BRANCH)..."
-    rm -rf "$REPO_DIR"
-    if ! git "${GIT_ARGS[@]}" clone --branch "$GIT_BRANCH" --depth 1 "$GIT_REPOSITORY" "$REPO_DIR"; then
-        echo "ERRO: falha ao clonar $GIT_REPOSITORY. Repositorio privado sem (ou com) GIT_TOKEN invalido?"
+if [ "${USE_GIT:-false}" = "true" ]; then
+    if [ -z "${GIT_REPOSITORY:-}" ]; then
+        echo "ERRO: USE_GIT=true mas a variavel GIT_REPOSITORY nao foi definida."
         exit 1
     fi
-else
-    if [ "${AUTO_UPDATE:-true}" = "true" ]; then
+
+    # Sem isto, um git clone/fetch sem credenciais numa URL privada FICA
+    # PRESO esperando usuario/senha pra sempre (nao ha TTY aqui pra
+    # perguntar e nem pra cancelar) em vez de falhar na hora com erro.
+    export GIT_TERMINAL_PROMPT=0
+
+    GIT_BRANCH="${GIT_BRANCH:-main}"
+    REPO_DIR="/home/container/app"
+
+    # Autentica via header HTTP (mesma tecnica do actions/checkout do
+    # GitHub) em vez de token embutido na URL: um token na URL pode ser
+    # pego/trocado por um credential helper global configurado na
+    # imagem/node, o header no comando nao passa por nenhum helper.
+    GIT_ARGS=()
+    if [ -n "${GIT_TOKEN:-}" ]; then
+        AUTH_HEADER="Authorization: Basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w 0)"
+        GIT_ARGS=(-c "http.extraHeader=${AUTH_HEADER}")
+    fi
+
+    if [ ! -d "$REPO_DIR/.git" ]; then
+        echo "Clonando $GIT_REPOSITORY (branch $GIT_BRANCH)..."
+        rm -rf "$REPO_DIR"
+        if ! git "${GIT_ARGS[@]}" clone --branch "$GIT_BRANCH" --depth 1 "$GIT_REPOSITORY" "$REPO_DIR"; then
+            echo "ERRO: falha ao clonar $GIT_REPOSITORY. Repositorio privado sem (ou com) GIT_TOKEN invalido? Rede do node bloqueada pelo GitHub?"
+            exit 1
+        fi
+    elif [ "${AUTO_UPDATE:-true}" = "true" ]; then
         echo "Atualizando $REPO_DIR..."
         if ! git "${GIT_ARGS[@]}" -C "$REPO_DIR" fetch --depth 1 origin "$GIT_BRANCH" \
             || ! git -C "$REPO_DIR" reset --hard "origin/$GIT_BRANCH"; then
@@ -54,11 +60,22 @@ else
     else
         echo "AUTO_UPDATE=false - usando o checkout existente sem atualizar."
     fi
+
+    WORKDIR="$REPO_DIR"
+    [ -n "${GIT_SUBDIR:-}" ] && WORKDIR="$WORKDIR/$GIT_SUBDIR"
+else
+    echo "USE_GIT=false - usando os arquivos ja presentes em /home/container (envie por SFTP ou pelo gerenciador de arquivos)."
 fi
 
-cd "$REPO_DIR"
-if [ -n "${GIT_SUBDIR:-}" ]; then
-    cd "$GIT_SUBDIR"
+cd "$WORKDIR" || { echo "ERRO: diretorio '$WORKDIR' nao existe."; exit 1; }
+
+# Binario ja pronto (enviado direto, ou de um boot anterior): roda sem
+# compilar nada. E o caminho mais simples quando nao se quer nem git nem
+# cargo build nenhum - so sobe o binario e vai.
+if [ -n "${BIN_PATH:-}" ] && [ -x "$BIN_PATH" ]; then
+    echo "Executando binario ja existente: $BIN_PATH ${START_ARGS:-}"
+    # shellcheck disable=SC2086
+    exec "$BIN_PATH" ${START_ARGS:-}
 fi
 
 # Delega pro script do proprio projeto se ele existir. A partir daqui a
@@ -69,7 +86,13 @@ if [ -f ".pterodactyl/boot.sh" ]; then
     exec .pterodactyl/boot.sh
 fi
 
-# Sem boot.sh: fluxo generico de "um binario, um crate".
+# Nem binario pronto, nem boot.sh: compila um unico crate com cargo.
+if [ ! -f "Cargo.toml" ]; then
+    echo "ERRO: nao ha BIN_PATH executavel, nem .pterodactyl/boot.sh, nem Cargo.toml em '$WORKDIR'."
+    echo "Suba um binario (defina BIN_PATH), um projeto com .pterodactyl/boot.sh, ou um crate Cargo valido."
+    exit 1
+fi
+
 if [ -n "${CARGO_TARGET:-}" ]; then
     rustup target add "$CARGO_TARGET"
 fi

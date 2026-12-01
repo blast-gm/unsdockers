@@ -1,5 +1,5 @@
 {
-    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:rust_generic (rust/generic neste repositorio). Generica: nao sabe nada sobre nenhum projeto Rust especifico. Clona o GIT_REPOSITORY e compila com cargo; um projeto que precisa de passos proprios (gerar config, compilar um artefato extra, etc) coloca isso num .pterodactyl/boot.sh no SEU repositorio.",
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:rust_generic (rust/generic neste repositorio). Generica: nao sabe nada sobre nenhum projeto Rust especifico, e Git e OPCIONAL (Use Git = false por padrao). Sem git, so compila/roda o que ja estiver no volume (binario pronto via SFTP, ou codigo-fonte). Com Use Git = true, clona/atualiza o GIT_REPOSITORY antes. Um projeto que precisa de passos proprios (gerar config, compilar um artefato extra, etc) coloca isso num .pterodactyl/boot.sh no proprio upload/repositorio.",
     "meta": {
         "version": "PTDL_v2",
         "update_url": null
@@ -7,7 +7,7 @@
     "exported_at": "2026-12-01T00:00:00+00:00",
     "name": "Rust (generica, qualquer projeto)",
     "author": "blastlindu@gmail.com",
-    "description": "Clona um repositorio git e compila/roda com cargo. Serve pra qualquer projeto em Rust, nao e especifica de nenhum (ex: SarielServer usa esta egg, nao uma egg propria). Se o repositorio tiver um .pterodactyl/boot.sh, ele assume o build/execucao; senao, a egg compila um unico crate/binario com as variaveis abaixo.",
+    "description": "Serve pra qualquer projeto em Rust - nao e especifica de nenhum. Git e opcional (Use Git = false por padrao): sem ele, so roda um binario ja enviado por SFTP (Binary Path) ou compila codigo-fonte ja presente no volume. Ligando Use Git, clona/atualiza um repositorio antes. Se houver um .pterodactyl/boot.sh (no volume ou no repositorio clonado), ele assume o build/execucao; senao, a egg compila um unico crate/binario com as variaveis abaixo.",
     "features": null,
     "docker_images": {
         "Rust (generica)": "ghcr.io/blast-gm/unsdockers:rust_generic"
@@ -29,23 +29,33 @@
     },
     "variables": [
         {
+            "name": "Use Git",
+            "description": "Se true, clona/atualiza o repositorio em Git Repository antes de rodar. Se false (padrao), ignora os campos de Git e so usa o que ja estiver no volume do servidor - suba um binario pronto por SFTP e aponte Binary Path pra ele, ou envie o codigo-fonte direto.",
+            "env_variable": "USE_GIT",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:true,false",
+            "field_type": "text"
+        },
+        {
             "name": "Git Repository",
-            "description": "URL HTTPS do repositorio git a clonar (ex: https://github.com/blast-gm/SarielServer).",
+            "description": "URL HTTPS do repositorio git a clonar (ex: https://github.com/blast-gm/SarielServer). So obrigatorio se Use Git = true.",
             "env_variable": "GIT_REPOSITORY",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|starts_with:https://",
+            "rules": "nullable|string|starts_with:https://",
             "field_type": "text"
         },
         {
             "name": "Git Branch",
-            "description": "Branch a clonar.",
+            "description": "Branch a clonar. So usado se Use Git = true.",
             "env_variable": "GIT_BRANCH",
             "default_value": "main",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string",
+            "rules": "nullable|string",
             "field_type": "text"
         },
         {
@@ -120,7 +130,7 @@
         },
         {
             "name": "Binary Path",
-            "description": "Caminho do binario a executar, relativo a pasta onde o build rodou (vazio = detecta como target/<profile>/<Cargo Package ou nome da pasta>).",
+            "description": "Caminho de um binario. Se ele ja existir e for executavel, a egg roda ele direto, sem compilar nada (uso tipico com Use Git = false: suba o binario pronto por SFTP e aponte pra ele aqui). Se nao existir ainda, vira o destino esperado apos compilar com cargo. Vazio = so compila (sem pular pra um binario pronto) e detecta o caminho como target/<profile>/<Cargo Package ou nome da pasta>.",
             "env_variable": "BIN_PATH",
             "default_value": "",
             "user_viewable": true,
