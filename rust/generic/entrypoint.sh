@@ -26,31 +26,27 @@ fi
 GIT_BRANCH="${GIT_BRANCH:-main}"
 REPO_DIR="/home/container/app"
 
-CLONE_URL="$GIT_REPOSITORY"
+# Autentica via header HTTP (mesma tecnica do actions/checkout do GitHub)
+# em vez de token embutido na URL: um token na URL pode ser pego/trocado por
+# um credential helper global configurado na imagem/node, o header no
+# comando nao passa por nenhum helper.
+GIT_ARGS=()
 if [ -n "${GIT_TOKEN:-}" ]; then
-    # So entra na URL usada pro git, nunca e impressa/logada - so o tamanho,
-    # pra diagnosticar se a variavel chegou inteira no container.
-    echo "GIT_TOKEN presente, tamanho=${#GIT_TOKEN}"
-    CLONE_URL=$(echo "$GIT_REPOSITORY" | sed -E "s#https://#https://${GIT_TOKEN}@#")
-else
-    echo "GIT_TOKEN vazio/nao definido."
+    AUTH_HEADER="Authorization: Basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w 0)"
+    GIT_ARGS=(-c "http.extraHeader=${AUTH_HEADER}")
 fi
 
 if [ ! -d "$REPO_DIR/.git" ]; then
     echo "Clonando $GIT_REPOSITORY (branch $GIT_BRANCH)..."
     rm -rf "$REPO_DIR"
-    if ! git clone --branch "$GIT_BRANCH" --depth 1 "$CLONE_URL" "$REPO_DIR"; then
+    if ! git "${GIT_ARGS[@]}" clone --branch "$GIT_BRANCH" --depth 1 "$GIT_REPOSITORY" "$REPO_DIR"; then
         echo "ERRO: falha ao clonar $GIT_REPOSITORY. Repositorio privado sem (ou com) GIT_TOKEN invalido?"
         exit 1
     fi
 else
-    # Reaplica a URL (com token, se houver) a cada boot: um clone anterior
-    # sem token, ou um token trocado depois, nao pode deixar o fetch usando
-    # a URL antiga guardada no remote.
-    git -C "$REPO_DIR" remote set-url origin "$CLONE_URL"
     if [ "${AUTO_UPDATE:-true}" = "true" ]; then
         echo "Atualizando $REPO_DIR..."
-        if ! git -C "$REPO_DIR" fetch --depth 1 origin "$GIT_BRANCH" \
+        if ! git "${GIT_ARGS[@]}" -C "$REPO_DIR" fetch --depth 1 origin "$GIT_BRANCH" \
             || ! git -C "$REPO_DIR" reset --hard "origin/$GIT_BRANCH"; then
             echo "ERRO: falha ao atualizar $REPO_DIR (git fetch/reset)."
             exit 1
