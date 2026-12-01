@@ -127,6 +127,19 @@ if [ ! -f "Cargo.toml" ]; then
     exit 1
 fi
 
+# cargo respeita rust-toolchain(.toml) mesmo chamado diretamente (sem passar
+# pelo shim do rustup no PATH): se o arquivo pede um canal por nome (ex:
+# "stable") que nao bate com o toolchain ja instalado na imagem (instalado
+# por versao, tipo "1.100.1"), cargo tenta resolver isso via rustup de
+# qualquer jeito, escrevendo em /usr/local/rustup e falhando. So usamos o
+# toolchain que ja vem na imagem, entao neutraliza o arquivo do projeto.
+for f in rust-toolchain.toml rust-toolchain; do
+    if [ -f "$f" ]; then
+        echo "Ignorando $f do projeto - usando o toolchain da propria imagem."
+        mv "$f" "${f}.disabled-by-egg"
+    fi
+done
+
 if [ -n "${CARGO_TARGET:-}" ]; then
     rustup target add "$CARGO_TARGET"
 fi
