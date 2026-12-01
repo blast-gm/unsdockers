@@ -1,0 +1,72 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:minecraft_sarielserver (minecraft/sarielserver neste repositorio).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-01T00:00:00+00:00",
+    "name": "SarielServer (Pumpkin, Rust, Java+Bedrock)",
+    "author": "blastlindu@gmail.com",
+    "description": "Servidor de Minecraft escrito inteiramente em Rust (fork do Pumpkin), sem JVM. Vem com o plugin sariel-essentials embutido: permissoes estilo LuckPerms, homes, warps, spawn, /tpa e economia/kits, tudo configuravel por arquivo. Suporte a Bedrock no mesmo processo ainda e W.I.P. no upstream - exponha uma 2a alocacao e preencha a variavel Bedrock Port so se quiser testar.",
+    "features": null,
+    "docker_images": {
+        "SarielServer (Java+Bedrock)": "ghcr.io/blast-gm/unsdockers:minecraft_sarielserver"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"Started server\"\r\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar aqui: o binario do SarielServer e o plugin\n# sariel-essentials ja vem dentro da imagem ghcr.io/blast-gm/unsdockers:minecraft_sarielserver,\n# compilados a partir de github.com/blast-gm/SarielServer no build da imagem. Este passo\n# so confirma que o volume do servidor esta pronto - pumpkin.toml e o mundo sao\n# gerados sozinhos no 1o boot e ficam guardados no volume persistente.\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o binario ja esta na imagem.\"\n",
+            "container": "alpine:3.4",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "MOTD",
+            "description": "Mensagem exibida na lista de servidores (Java e Bedrock). Deixe vazio para usar o padrao do Pumpkin.",
+            "env_variable": "MOTD",
+            "default_value": "Um servidor SarielServer!",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Max Players",
+            "description": "Numero maximo de jogadores (Java e Bedrock). 0 remove o limite.",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "20",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:0",
+            "field_type": "text"
+        },
+        {
+            "name": "Online Mode",
+            "description": "Se true, exige conta Microsoft/Mojang valida (recomendado). Se false, aceita qualquer nome (cracked).",
+            "env_variable": "ONLINE_MODE",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Bedrock Port",
+            "description": "Porta de uma 2a alocacao deste servidor, dedicada ao Bedrock Edition. Crie a alocacao na aba Rede do servidor e cole a porta dela aqui; deixe vazio para nao expor Bedrock (so Java). Suporte a Bedrock no Pumpkin ainda e W.I.P., teste antes de anunciar pros jogadores.",
+            "env_variable": "BEDROCK_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,65535",
+            "field_type": "text"
+        }
+    ]
+}
