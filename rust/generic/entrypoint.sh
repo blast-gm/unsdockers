@@ -43,6 +43,17 @@ if [ "${USE_GIT:-false}" = "true" ]; then
         GIT_ARGS=(-c "http.extraHeader=${AUTH_HEADER}")
     fi
 
+    # Se o repositorio configurado mudou desde o ultimo boot (ex: trocou de
+    # projeto), um fetch/reset contra o remote ANTIGO so vai falhar ou
+    # atualizar a coisa errada - reclona do zero nesse caso.
+    if [ -d "$REPO_DIR/.git" ]; then
+        current_url=$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null)
+        if [ "$current_url" != "$GIT_REPOSITORY" ]; then
+            echo "GIT_REPOSITORY mudou ($current_url -> $GIT_REPOSITORY) - reclonando do zero."
+            rm -rf "$REPO_DIR"
+        fi
+    fi
+
     if [ ! -d "$REPO_DIR/.git" ]; then
         echo "Clonando $GIT_REPOSITORY (branch $GIT_BRANCH)..."
         rm -rf "$REPO_DIR"
