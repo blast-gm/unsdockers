@@ -13,6 +13,10 @@ export HOME=/home/container
 # Convencao comum pra apps Rust que leem a porta do ambiente. Quem nao usa
 # isso (ex: bind fixo num arquivo de config proprio) resolve no seu boot.sh.
 export PORT="${SERVER_PORT:-8080}"
+# Sem isto, um git clone/fetch sem credenciais numa URL privada FICA PRESO
+# esperando usuario/senha pra sempre (nao ha TTY aqui pra perguntar e nem
+# pra cancelar) em vez de falhar na hora com uma mensagem de erro.
+export GIT_TERMINAL_PROMPT=0
 
 if [ -z "${GIT_REPOSITORY:-}" ]; then
     echo "ERRO: defina a variavel GIT_REPOSITORY da egg (URL do repositorio git a clonar)."
