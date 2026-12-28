@@ -19,9 +19,23 @@ esse servidor Pterodactyl. Dois modos de túnel, que podem conviver no mesmo `fr
 
 A sintaxe abaixo (`vhostHTTPPort`, `subDomainHost`, `allowPorts`, `log.*`, `auth.*`) foi
 conferida direto no código-fonte do frp `v0.72.1` (`pkg/config/v1/server.go`) e testada
-de ponta a ponta: `frps verify -c` no `frps.toml` gerado, e um `frps`+`frpc` reais
-rodando localmente, com um backend HTTP de teste respondendo em
+de ponta a ponta: build real da imagem, container rodando de verdade (`docker run`),
+`frps verify -c` no `frps.toml` gerado, e um `frps`+`frpc` reais conectando através das
+portas publicadas pelo Docker, com um backend HTTP de teste respondendo em
 `http://subdominio.mcp.blast.net.br/` através da porta HTTP vhost.
+
+### `log.to` tem que ser `"console"`, nunca um arquivo
+
+O Pterodactyl decide que o servidor "terminou de iniciar" lendo o **STDOUT do
+container** e procurando a string de `config.startup.done` do egg (aqui,
+`"frps started successfully"`). Isso só funciona se o `frps` realmente escrever esse
+log no stdout. Rodando o container de verdade, confirmei que com `log.to` apontando
+pra um arquivo (como estava numa versão anterior deste egg) o `docker logs` só mostra
+as linhas do nosso `entrypoint.sh` - a mensagem de sucesso do `frps` fica presa dentro
+do arquivo, nunca chega no stdout, e o painel ficaria travado em "Starting..." pra
+sempre. Por isso `log.to = "console"` é fixo no `entrypoint.sh` - a cópia em disco
+continua existindo do mesmo jeito, só que via `tee` do próprio script (em
+`/home/container/boot.log`), que já captura stdout+stderr inteiro.
 
 ## Portas
 

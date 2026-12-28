@@ -121,9 +121,17 @@ bindAddr = "0.0.0.0"
 bindPort = ${SERVER_PORT}
 ${KCP_TOML}
 ${VHOST_TOML}
-log.to = "/home/container/frps.log"
+# log.to = "console" (nao um arquivo!): o Pterodactyl detecta o servidor
+# "pronto" (config.startup.done) lendo o STDOUT do container - se o frps
+# escrevesse o log so num arquivo (como estava antes), a mensagem de
+# sucesso nunca apareceria no console do painel e ele ficaria preso em
+# "Starting..." pra sempre (confirmado rodando o container de verdade:
+# com log.to em arquivo, "docker logs" so mostra as linhas do nosso
+# entrypoint, nunca as do frps). O "tee" no topo deste script ja grava
+# tudo que vai pro stdout em /home/container/boot.log, entao a copia em
+# disco continua existindo, so que no lugar certo.
+log.to = "console"
 log.level = "${LOG_LEVEL}"
-log.maxDays = 3
 
 auth.method = "token"
 auth.token = "${FRPS_TOKEN}"
