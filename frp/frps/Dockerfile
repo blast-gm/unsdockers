@@ -2,7 +2,12 @@ FROM        alpine:3.20
 
 LABEL       author="Blast" maintainer="blastlindu@gmail.com"
 
-ARG         FRP_VERSION=latest
+# Fixado numa versao testada de verdade (ver frp/README.md: sintaxe do
+# frps.toml - vhostHTTPPort/subDomainHost/allowPorts - validada rodando
+# esse binario real, frps verify -c e um frps+frpc de ponta a ponta
+# nessa versao). Pode trocar via --build-arg FRP_VERSION=vX.Y.Z ou
+# FRP_VERSION=latest, mas ai vale reconferir a sintaxe manualmente.
+ARG         FRP_VERSION=v0.72.1
 ARG         TARGETARCH
 
 # tini: PID 1 decente pra receber SIGINT (Stop do Pterodactyl) e encerrar
