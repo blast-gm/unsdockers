@@ -1,0 +1,82 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:frp_frps (frp/frps neste repositorio).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-28T00:00:00+00:00",
+    "name": "frps (servidor FRP - reverse tunnel)",
+    "author": "blastlindu@gmail.com",
+    "description": "Servidor FRP (fatedier/frp, v0.72.1) pra expor softwares seus que rodam atras de NAT/sem IP publico, via tunel reverso do frpc deles ate aqui. Usa a PORTA PRINCIPAL da alocacao padrao do Pterodactyl como porta de controle (onde o frpc se conecta e autentica com o token). Dois modos de tunel, que podem conviver: (1) TCP/UDP classico - crie alocacao(oes) ADICIONAL(is) com a porta que quiser e liste em 'Portas Liberadas p/ Tunel' (allowPorts); se deixar vazio, esse modo fica DESATIVADO (o frps nunca libera todas as portas sozinho). (2) HTTP por subdominio (pensado pra servidor MCP de app Electron atras de Nginx Proxy Manager com SSL) - aloque mais uma porta pra 'Porta HTTP por Subdominio' (vhostHTTPPort) e preencha 'Dominio Base' (subDomainHost, ex: mcp.blast.net.br); o frpc entao usa type=http + subdomain=algo e cai em algo.mcp.blast.net.br. O frps.toml e gerado de novo a cada Start, entao mudar qualquer variavel no painel e so clicar Start de novo. Veja frp/README.md pra exemplo de frpc.toml e config do Nginx Proxy Manager.",
+    "features": null,
+    "docker_images": {
+        "frps": "ghcr.io/blast-gm/unsdockers:frp_frps"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"frps started successfully\"\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar: o binario do frps ja vem dentro da imagem\n# ghcr.io/blast-gm/unsdockers:frp_frps. Este passo so confirma que o\n# volume do servidor esta pronto - o frps.toml e gerado pelo entrypoint\n# a cada Start, a partir das variaveis do egg.\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o app ja esta na imagem.\"\n",
+            "container": "alpine:3.20",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Token de Autenticacao",
+            "description": "Segredo que todo frpc precisa ter configurado igual (auth.token) pra conseguir se conectar nesse frps. Gere com: openssl rand -hex 32.",
+            "env_variable": "FRPS_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:16",
+            "field_type": "text"
+        },
+        {
+            "name": "Portas Liberadas p/ Tunel (TCP/UDP)",
+            "description": "Porta(s)/faixa(s) que o frps aceita abrir em tunel TCP/UDP classico (allowPorts), separadas por virgula - ex: 20000-20100,30005. TEM que ser exatamente a(s) porta(s) que voce alocou a mais (alem da principal) na aba Network deste servidor no Pterodactyl. Deixe EM BRANCO se so for usar o tunel HTTP por subdominio abaixo - o frps NUNCA libera todas as portas sozinho quando isso fica vazio (o modo TCP/UDP classico so fica desativado).",
+            "env_variable": "ALLOWED_PORTS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Porta HTTP por Subdominio",
+            "description": "Alocacao ADICIONAL (diferente da porta principal) onde o frps escuta HTTP puro e roteia por subdominio (vhostHTTPPort). E essa porta que o Nginx Proxy Manager (ou outro proxy com SSL) deve usar como Forward Port do Proxy Host. Deixe em branco pra desativar o tunel HTTP por subdominio.",
+            "env_variable": "VHOST_HTTP_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Dominio Base (Subdominio)",
+            "description": "Dominio base usado pelo tunel HTTP por subdominio (subDomainHost) - ex: mcp.blast.net.br. Cada frpc escolhe um 'subdomain' (ex: joaozinho) e o frps monta joaozinho.mcp.blast.net.br sozinho. So tem efeito com 'Porta HTTP por Subdominio' preenchida - as duas tem que ser configuradas juntas.",
+            "env_variable": "SUBDOMAIN_HOST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Log Level",
+            "description": "Nivel de log do frps: trace, debug, info, warn ou error.",
+            "env_variable": "LOG_LEVEL",
+            "default_value": "info",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:trace,debug,info,warn,error",
+            "field_type": "text"
+        }
+    ]
+}

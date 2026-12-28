@@ -1,0 +1,132 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:git-builder_builder (git-builder/builder neste repositorio).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-11-03T00:00:00+00:00",
+    "name": "Git Builder (Gradle/Maven/Android SDK)",
+    "author": "blastlindu@gmail.com",
+    "description": "Vincula um repositorio Git + branch e, a cada clique em Start, baixa so o que mudou (git fetch/reset) e compila do zero: Gradle ou Maven para plugin/mod de Minecraft, ou Gradle + Android SDK para apps Android (gera o .apk/.aab). Detecta sozinho qual sistema de build o projeto usa (ou forca pela variavel Build System), escolhe o JDK certo (8/11/17/21/25 - inclusive o 25 que o Minecraft mais recente exige) e deixa o artefato pronto em /home/container/output. O container NUNCA encerra sozinho (fica em standby apos terminar o build, com sucesso ou erro) - clique em Stop no painel pra finalizar; assim o Pterodactyl nunca marca isso como crash e reinstala tudo de novo sem motivo. O log sai colorido (git/gradle/maven com cor forcada).",
+    "features": null,
+    "docker_images": {
+        "Git Builder (Gradle/Maven/AndroidSDK)": "ghcr.io/blast-gm/unsdockers:git-builder_builder"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": [\"=== BUILD CONCLUIDO\", \"=== BUILD FALHOU\", \"=== boot \"]\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar: git, JDKs (8/11/17/21/25), Gradle, Maven e o Android\n# SDK cmdline-tools ja vem todos dentro da imagem\n# ghcr.io/blast-gm/unsdockers:git-builder_builder. Este passo so confirma\n# que o volume do servidor esta pronto. O clone/pull do repositorio e a\n# compilacao em si acontecem no entrypoint, a cada Start.\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o app ja esta na imagem.\"\n",
+            "container": "alpine:3.4",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Git Repo URL",
+            "description": "URL do repositorio a clonar/compilar, ex: https://github.com/usuario/projeto.git",
+            "env_variable": "GIT_REPO_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|starts_with:https://",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Branch",
+            "description": "Branch a acompanhar. A cada Start, baixa so as diferencas dessa branch (git fetch + reset --hard) e recompila.",
+            "env_variable": "GIT_BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Token",
+            "description": "Personal Access Token para repositorio privado (fica so na memoria do container, nunca e salvo em disco/log). Deixe vazio se o repo for publico.",
+            "env_variable": "GIT_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Build System",
+            "description": "auto detecta sozinho (gradlew/pom.xml/app/build.gradle). Forcar: gradle (plugin/mod Minecraft), maven (plugin/mod Minecraft) ou android (app Android, gera apk/aab).",
+            "env_variable": "BUILD_SYSTEM",
+            "default_value": "auto",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:auto,gradle,maven,android",
+            "field_type": "text"
+        },
+        {
+            "name": "Java Version",
+            "description": "JDK usado para compilar: 8 e 11 pra mod/plugin de Minecraft antigo, 17/21 pras versoes medias e recentes, 25 pro Minecraft mais novo (1.21.4+) e Android Gradle Plugin atual.",
+            "env_variable": "JAVA_VERSION",
+            "default_value": "21",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:8,11,17,21,25",
+            "field_type": "text"
+        },
+        {
+            "name": "Gradle Task",
+            "description": "Task do gradle a executar. Plugin/mod Minecraft geralmente usa 'build'; app Android costuma usar 'assembleRelease' ou 'assembleDebug'. So usado quando Build System e gradle ou android.",
+            "env_variable": "GRADLE_TASK",
+            "default_value": "build",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Maven Goals",
+            "description": "Goals do maven a executar quando Build System e maven.",
+            "env_variable": "MAVEN_GOALS",
+            "default_value": "clean package",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Android Platform",
+            "description": "Platform do Android SDK a instalar via sdkmanager (ex: platforms;android-34). So usado quando Build System e android.",
+            "env_variable": "ANDROID_PLATFORM",
+            "default_value": "platforms;android-34",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Android Build Tools",
+            "description": "Build-tools do Android SDK a instalar via sdkmanager (ex: build-tools;34.0.0). So usado quando Build System e android.",
+            "env_variable": "ANDROID_BUILD_TOOLS",
+            "default_value": "build-tools;34.0.0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Build Command (avancado)",
+            "description": "Comando customizado, executado dentro da raiz do repo em vez de auto-detectar gradle/maven/android. Deixe vazio pra usar a deteccao automatica.",
+            "env_variable": "BUILD_COMMAND",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        }
+    ]
+}
