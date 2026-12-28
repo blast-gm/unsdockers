@@ -1,0 +1,62 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:frp_frps (frp/frps neste repositorio).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-28T00:00:00+00:00",
+    "name": "frps (servidor FRP - reverse tunnel)",
+    "author": "blastlindu@gmail.com",
+    "description": "Servidor FRP (fatedier/frp) pra expor softwares seus que rodam atras de NAT/sem IP publico, via tunel reverso do frpc deles ate aqui. Usa a PORTA PRINCIPAL da alocacao padrao do Pterodactyl como porta de controle (onde o frpc se conecta e autentica com o token). Pra cada tunel, crie uma alocacao ADICIONAL na aba Network do servidor com a porta que quiser, e liste essa(s) porta(s)/faixa(s) na variavel 'Portas Liberadas p/ Tunel' - o frps so aceita abrir tunel nas portas que voce liberar ali (allowPorts), tem que bater com o que foi alocado no painel. O frps.toml e gerado de novo a cada Start, entao mudar token/portas no painel e so clicar Start de novo.",
+    "features": null,
+    "docker_images": {
+        "frps": "ghcr.io/blast-gm/unsdockers:frp_frps"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": [\"frps tcp listen on\", \"start frps success\"]\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar: o binario do frps ja vem dentro da imagem\n# ghcr.io/blast-gm/unsdockers:frp_frps. Este passo so confirma que o\n# volume do servidor esta pronto - o frps.toml e gerado pelo entrypoint\n# a cada Start, a partir das variaveis do egg.\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o app ja esta na imagem.\"\n",
+            "container": "alpine:3.20",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Token de Autenticacao",
+            "description": "Segredo que todo frpc precisa ter configurado igual (auth.token) pra conseguir se conectar nesse frps. Gere com: openssl rand -hex 32.",
+            "env_variable": "FRPS_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|min:16",
+            "field_type": "text"
+        },
+        {
+            "name": "Portas Liberadas p/ Tunel",
+            "description": "Porta(s)/faixa(s) que o frps aceita abrir em tunel (allowPorts), separadas por virgula - ex: 20000-20100,30005. TEM que ser exatamente a(s) porta(s) que voce alocou a mais (alem da principal) na aba Network deste servidor no Pterodactyl, senao o frpc conecta mas o tunel especifico e recusado.",
+            "env_variable": "ALLOWED_PORTS",
+            "default_value": "20000-20100",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|regex:/^\\s*\\d+(-\\d+)?(\\s*,\\s*\\d+(-\\d+)?)*\\s*$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Log Level",
+            "description": "Nivel de log do frps: trace, debug, info, warn ou error.",
+            "env_variable": "LOG_LEVEL",
+            "default_value": "info",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:trace,debug,info,warn,error",
+            "field_type": "text"
+        }
+    ]
+}
