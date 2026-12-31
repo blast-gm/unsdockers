@@ -7,7 +7,7 @@
     "exported_at": "2026-12-31T00:00:00+00:00",
     "name": "MeitouClient (servidor dedicado de Kenshi)",
     "author": "blastlindu@gmail.com",
-    "description": "Servidor dedicado do MeitouClient (github.com/VlcekM/MeitouClient), uma reimplementacao em C#/.NET do Kenshi que roda saves e mods originais sem alteracao. NENHUM ASSET DO JOGO VEM NESTA IMAGEM: voce precisa enviar sua propria copia LEGAL do Kenshi, via SFTP, pra pasta 'kenshi/' na raiz deste servidor (a pasta inteira, com data/ dentro) antes do primeiro Start - ou pedir pro admin do node configurar um Mount somente leitura apontando pra uma instalacao compartilhada. A PORTA PRINCIPAL da alocacao padrao do Pterodactyl e o --listen do servidor (UDP por padrao, TCP se voce trocar o Transporte); aloque portas ADICIONAIS separadas se quiser ligar o Web Admin e/ou o RCON. Veja meitou/README.md pra mais detalhes (como enviar o Kenshi, o que cada variavel faz, RCON/web admin, listagem publica).",
+    "description": "Servidor dedicado do MeitouClient (github.com/VlcekM/MeitouClient), uma reimplementacao em C#/.NET do Kenshi que roda saves e mods originais sem alteracao. NENHUM ASSET DO JOGO VEM NESTA IMAGEM: a instalacao baixa o Kenshi sozinha via steamcmd se voce preencher Usuario/Senha da Steam (sua conta, dona do jogo), ou entao envie sua copia LEGAL por SFTP pra 'kenshi/' na raiz deste servidor antes do primeiro Start - ou pedir pro admin do node configurar um Mount somente leitura apontando pra uma instalacao compartilhada. A PORTA PRINCIPAL da alocacao padrao do Pterodactyl e o --listen do servidor (UDP por padrao, TCP se voce trocar o Transporte); aloque portas ADICIONAIS separadas se quiser ligar o Web Admin e/ou o RCON. Veja meitou/README.md pra mais detalhes (como enviar o Kenshi, o que cada variavel faz, RCON/web admin, listagem publica).",
     "features": null,
     "docker_images": {
         "MeitouClient (Kenshi dedicated server)": "ghcr.io/blast-gm/unsdockers:meitou_server"
@@ -22,12 +22,42 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!/bin/ash\n# Nada para instalar: o binario do MeitouClient ja vem dentro da imagem\n# ghcr.io/blast-gm/unsdockers:meitou_server. Este passo so confirma que o\n# volume do servidor esta pronto - o jogo em si NAO vem com esta imagem\n# (sem asset nenhum do Kenshi): envie sua copia legal pra 'kenshi/' via\n# SFTP depois que o servidor for criado (veja meitou/README.md).\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o app ja esta na imagem. Nao esqueca de enviar o Kenshi pra 'kenshi/' antes do primeiro Start.\"\n",
-            "container": "alpine:3.20",
-            "entrypoint": "ash"
+            "script": "#!/bin/bash\nset -e\nmkdir -p /mnt/server/kenshi\n\n# Opcional: baixar o Kenshi (appid 233860) via steamcmd, usando a conta Steam que o\n# DONO DO SERVIDOR possui o jogo (isso nao contorna a licenca - e o mesmo \"login\" que o\n# cliente Steam faria). Deixe STEAM_USER/STEAM_PASS em branco pra pular isto e enviar o\n# Kenshi manualmente por SFTP em 'kenshi/' (veja meitou/README.md).\nif [ -z \"${STEAM_USER}\" ] || [ -z \"${STEAM_PASS}\" ]; then\n    echo \"STEAM_USER/STEAM_PASS vazios: pulando o download automatico.\"\n    echo \"Envie sua copia LEGAL do Kenshi por SFTP, dentro de 'kenshi/', antes do primeiro Start.\"\n    exit 0\nfi\n\necho \"Preparando steamcmd (dependencias 32-bit)...\"\ndpkg --add-architecture i386\napt-get update -qq\napt-get install -y -qq --no-install-recommends ca-certificates curl lib32gcc-s1 lib32stdc++6 >/dev/null\n\nmkdir -p /tmp/steamcmd\ncurl -sSL \"https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\" -o /tmp/steamcmd.tar.gz\ntar -xzf /tmp/steamcmd.tar.gz -C /tmp/steamcmd\n\n# Guarda a sessao/sentry do steamcmd dentro do volume do servidor (data/), nao no container\n# efemero da instalacao - assim uma reinstalacao futura (ex: pra atualizar o jogo) tem mais\n# chance de nao pedir um codigo novo do Steam Guard de novo pra mesma conta.\nexport HOME=/mnt/server/data/.steamcmd-home\nmkdir -p \"$HOME\"\n\necho \"Entrando na Steam como ${STEAM_USER} e baixando o Kenshi (appid 233860) em kenshi/...\"\n# STEAM_AUTH (codigo do Steam Guard) fica sem aspas de proposito: se estiver vazio, some da\n# linha de comando em vez de virar um argumento vazio pro steamcmd.\n/tmp/steamcmd/steamcmd.sh \\\n    +force_install_dir /mnt/server/kenshi \\\n    +login \"${STEAM_USER}\" \"${STEAM_PASS}\" ${STEAM_AUTH} \\\n    +app_update 233860 validate \\\n    +quit\n\nif [ -f /mnt/server/kenshi/data/mods.cfg ]; then\n    echo \"OK: Kenshi baixado/atualizado com sucesso em kenshi/.\"\nelse\n    echo \"ERRO: steamcmd rodou mas kenshi/data/mods.cfg nao apareceu - confira o log acima\"\n    echo \"(login invalido, Steam Guard pendente, conta sem o jogo, etc.).\"\n    exit 1\nfi\n",
+            "container": "ubuntu:24.04",
+            "entrypoint": "bash"
         }
     },
     "variables": [
+        {
+            "name": "Usuario da Steam",
+            "description": "Conta Steam DONA do Kenshi, usada pelo steamcmd na instalacao pra baixar o jogo sozinho em 'kenshi/'. Deixe em branco pra pular o download automatico e enviar o Kenshi manualmente por SFTP.",
+            "env_variable": "STEAM_USER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Senha da Steam",
+            "description": "Senha da conta acima. So e usada durante a instalacao (steamcmd), nunca aparece no startup nem fica salva em nenhum arquivo deste repositorio.",
+            "env_variable": "STEAM_PASS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Codigo Steam Guard",
+            "description": "Codigo de uma unica vez do Steam Guard (email ou app), se a Steam pedir no primeiro login dessa conta por aqui. Preencha so quando for reinstalar logo apos receber o codigo - ele expira rapido. Depois do primeiro login bem-sucedido a sessao fica guardada em data/.steamcmd-home e reinstalacoes futuras tem mais chance de nao pedir de novo.",
+            "env_variable": "STEAM_AUTH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
         {
             "name": "Transporte",
             "description": "Protocolo que o servidor usa pra aceitar jogadores (--transport): 'udp' (padrao) ou 'tcp'. Tem que bater com o que os clientes/frpc usam pra se conectar.",

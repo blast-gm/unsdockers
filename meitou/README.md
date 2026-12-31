@@ -7,20 +7,41 @@ originais sem alteração. Documentação oficial do servidor dedicado:
 
 ## IMPORTANTE: nenhum asset do jogo vem com esta imagem
 
-Nem o MeitouClient nem esta imagem distribuem qualquer arquivo do Kenshi. **Você precisa de uma
-cópia legal do jogo** (Steam, GOG, etc.) e precisa colocá-la dentro deste servidor antes do
-primeiro Start:
+Nem o MeitouClient nem esta imagem distribuem qualquer arquivo do Kenshi. **Você precisa possuir
+uma cópia legal do jogo** - a instalação pode trazer os arquivos de duas formas:
 
-1. Crie o servidor normalmente (instalação não baixa nada do jogo, só confirma que o volume existe).
+### Opção 1: baixar sozinho via Steam (steamcmd)
+
+Preencha **Usuario da Steam** e **Senha da Steam** (a conta que *possui* o Kenshi na Steam) antes
+de criar o servidor, ou edite as variáveis e clique em Reinstall. A instalação roda o steamcmd e
+baixa o appid `233860` (Kenshi) direto pra `kenshi/`.
+
+- Se a Steam pedir **Steam Guard** no primeiro login por aqui, a instalação falha e mostra no log
+  pra onde o código foi mandado (e-mail ou app). Pegue o código, preencha em **Código Steam Guard**
+  e clique em Reinstall de novo rapidamente (o código expira em minutos).
+- Depois de um login bem-sucedido, a sessão fica guardada em `data/.steamcmd-home` (dentro do
+  volume do servidor, não se perde entre reinstalações) - uma próxima atualização do jogo
+  (Reinstall de novo) tem mais chance de não pedir Steam Guard outra vez pra mesma conta.
+- **Senha da Steam só é usada durante a instalação** (processo efêmero do steamcmd) - não fica
+  salva em nenhum arquivo deste repositório nem aparece no startup/log do servidor.
+- Isso baixa de novo a cada Reinstall: útil pra atualizar o jogo, mas evite clicar em Reinstall à
+  toa (steamcmd valida e só baixa o que mudou, então custa banda mas não leva tanto tempo quanto o
+  primeiro download).
+
+### Opção 2: enviar manualmente por SFTP
+
+1. Crie o servidor deixando Usuario/Senha da Steam em branco (instalação só confirma que o volume existe).
 2. Conecte por SFTP (dados de acesso na aba "File Manager"/"SFTP" do servidor no painel).
 3. Copie a pasta de instalação do Kenshi **inteira** (a que tem `data/` dentro) para dentro da
    pasta `kenshi/` na raiz do servidor, resultando em `kenshi/data/mods.cfg`,
    `kenshi/data/vfs.exe` (ou equivalente), etc.
-4. Clique em Start. Sem isso o entrypoint recusa subir com uma mensagem clara (não fica em loop
-   de crash: ele só falha e para, exatamente como qualquer outro erro de configuração).
 
-**Se você administra o node** e vai rodar vários servidores de Kenshi, evite copiar a instalação
-(alguns GB) pra cada um por SFTP: configure um
+Em qualquer uma das duas opções: clique em Start só depois. Sem o Kenshi em `kenshi/data/mods.cfg`
+o entrypoint recusa subir com uma mensagem clara (não fica em loop de crash: ele só falha e para,
+exatamente como qualquer outro erro de configuração).
+
+**Se você administra o node** e vai rodar vários servidores de Kenshi, evite baixar/copiar a
+instalação (alguns GB) pra cada um: configure um
 [Mount](https://pterodactyl.io/panel/1.0/configuration.html) somente leitura em `kenshi/` apontando
 pra uma única instalação compartilhada no host - é o mesmo papel que o `-v /srv/kenshi:/kenshi:ro`
 da documentação oficial cumpre fora do Pterodactyl.
@@ -45,6 +66,9 @@ na raiz do servidor), que o Pterodactyl já gerencia como parte normal do volume
 
 | Variável | Env | O que faz |
 |---|---|---|
+| Usuario da Steam | `STEAM_USER` | conta Steam dona do Kenshi, só usada na instalação (steamcmd) |
+| Senha da Steam | `STEAM_PASS` | senha da conta acima, só usada na instalação |
+| Codigo Steam Guard | `STEAM_AUTH` | código de uma vez, só quando a Steam pedir no primeiro login |
 | Transporte | `TRANSPORT` | `udp` (padrão) ou `tcp` - `--transport` |
 | Modo de Jogadores | `PLAYER_MODE` | `clans` ou `coop` - `--player-mode`, só importa num mundo novo |
 | Maximo de Jogadores | `MAX_PLAYERS` | `--max-players`, 0 = sem limite |
