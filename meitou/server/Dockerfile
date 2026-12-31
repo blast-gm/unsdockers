@@ -32,8 +32,12 @@ RUN chmod 755 /entrypoint.sh && mkdir -p /home/container
 # So redireciona os caminhos que a imagem oficial ja aceita via env (KENSHI_PATH, MEITOU_DATA_DIR)
 # pra dentro do volume unico do Pterodactyl. Nao precisamos recriar a logica de instalacao: o jogo
 # em si continua sendo o binario e as libs que vieram da imagem oficial em /opt/meitou.
+# HOME tambem aqui, de defesa (o entrypoint.sh ja exporta): o Wings roda o container com o uid
+# que o node configurou, sem entrada em /etc/passwd - sem isso o .NET tenta escrever o estado dele
+# em "/.local" (raiz do sistema de arquivos, somente leitura) e cai na subida.
 ENV KENSHI_PATH=/home/container/kenshi \
-    MEITOU_DATA_DIR=/home/container/data
+    MEITOU_DATA_DIR=/home/container/data \
+    HOME=/home/container
 WORKDIR /home/container
 
 STOPSIGNAL SIGINT
