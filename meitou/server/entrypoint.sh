@@ -9,6 +9,14 @@
 # MEITOU_DATA_DIR (setados no Dockerfile) apontam pra dentro dele, em vez dos /kenshi e /data da
 # imagem oficial.
 set -o pipefail
+
+# O Wings roda o container com o uid que o node configurou, quase sempre sem entrada em
+# /etc/passwd - sem $HOME setado, o .NET (Environment.GetFolderPath/DataFolder.Root) tenta
+# escrever em "/.local" (raiz do sistema de arquivos, somente leitura) e derruba com
+# TypeInitializationException logo na subida. /home/container e o unico lugar gravavel que
+# temos garantido, entao e o HOME certo aqui.
+export HOME=/home/container
+
 cd /home/container
 exec > >(tee -a /home/container/boot.log) 2>&1
 echo "=== boot $(date -u +%FT%TZ) ==="
