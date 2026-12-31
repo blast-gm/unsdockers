@@ -16,7 +16,7 @@
 #     docs/dedicated-server.md, SIGTERM (o sinal padrao do "docker stop") derruba na hora e perde
 #     o progresso desde o ultimo save; SIGINT fecha limpo, salvando antes. O config.stop da egg
 #     tem que ser "^C" (Wings manda SIGINT), nunca o stop padrao do painel.
-ARG MEITOU_VERSION=0.60.0
+ARG MEITOU_VERSION=0.61.0
 FROM ghcr.io/vlcekm/meitou-server:${MEITOU_VERSION}
 
 USER root

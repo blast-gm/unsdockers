@@ -118,10 +118,16 @@ perde tudo que aconteceu desde o último autosave (a cada 10 minutos de jogo nã
 (`ARG MEITOU_VERSION`); pra atualizar, rode o workflow `build meitou-server` manualmente passando a
 tag nova (ex: `0.61.0` - sem o `v`, igual a imagem oficial publica) ou edite o `ARG` e dê push.
 
-**Atenção à paridade de mods**: a documentação oficial avisa que clientes e servidor precisam da
-mesma versão/commit pra mods funcionarem direito
+**Atenção à versão/protocolo**: este projeto muda rápido - já vimos o protocolo de rede subir de
+versão em questão de horas (165 → 166 em um único dia). O Meitou Launcher atualiza o cliente
+sozinho, então se o servidor ficar pinado numa versão antiga demais os jogadores recebem
+"the server is older than the game (protocol X, the game's Y)" e não conseguem entrar. Se isso
+acontecer: confira a versão/protocolo atual em
+[`ghcr.io/vlcekm/meitou-server:latest`](https://github.com/vlcekm/meitou-server/pkgs/container/meitou-server)
+(ou pergunte no servidor do projeto) e rode o workflow `build meitou-server` de novo passando essa
+versão nova em `meitou_version`. A documentação oficial também avisa que clientes e servidor
+precisam da mesma versão/commit pra mods funcionarem direito
 ([`docs/replication.md#mod-parity`](https://github.com/VlcekM/MeitouClient/blob/master/docs/replication.md#mod-parity)).
-Combine com seus jogadores qual versão do launcher/cliente usar antes de atualizar o servidor.
 
 **Linux ARM64**: a imagem oficial só existe para `linux/amd64` (sem release ARM64 - ver
 `docs/dedicated-server.md#linux-arm64`), então esta egg também só roda em nodes `amd64`.
