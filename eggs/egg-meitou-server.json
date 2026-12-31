@@ -1,0 +1,192 @@
+{
+    "_comment": "Egg exportado pelo painel Pterodactyl - https://pterodactyl.io. Imagem: ghcr.io/blast-gm/unsdockers:meitou_server (meitou/server neste repositorio), derivada da imagem oficial ghcr.io/vlcekm/meitou-server (github.com/VlcekM/MeitouClient).",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-31T00:00:00+00:00",
+    "name": "MeitouClient (servidor dedicado de Kenshi)",
+    "author": "blastlindu@gmail.com",
+    "description": "Servidor dedicado do MeitouClient (github.com/VlcekM/MeitouClient), uma reimplementacao em C#/.NET do Kenshi que roda saves e mods originais sem alteracao. NENHUM ASSET DO JOGO VEM NESTA IMAGEM: voce precisa enviar sua propria copia LEGAL do Kenshi, via SFTP, pra pasta 'kenshi/' na raiz deste servidor (a pasta inteira, com data/ dentro) antes do primeiro Start - ou pedir pro admin do node configurar um Mount somente leitura apontando pra uma instalacao compartilhada. A PORTA PRINCIPAL da alocacao padrao do Pterodactyl e o --listen do servidor (UDP por padrao, TCP se voce trocar o Transporte); aloque portas ADICIONAIS separadas se quiser ligar o Web Admin e/ou o RCON. Veja meitou/README.md pra mais detalhes (como enviar o Kenshi, o que cada variavel faz, RCON/web admin, listagem publica).",
+    "features": null,
+    "docker_images": {
+        "MeitouClient (Kenshi dedicated server)": "ghcr.io/blast-gm/unsdockers:meitou_server"
+    },
+    "file_denylist": [],
+    "startup": "/entrypoint.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"hub       listening on\"\r\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/ash\n# Nada para instalar: o binario do MeitouClient ja vem dentro da imagem\n# ghcr.io/blast-gm/unsdockers:meitou_server. Este passo so confirma que o\n# volume do servidor esta pronto - o jogo em si NAO vem com esta imagem\n# (sem asset nenhum do Kenshi): envie sua copia legal pra 'kenshi/' via\n# SFTP depois que o servidor for criado (veja meitou/README.md).\nmkdir -p /mnt/server\necho \"OK: nenhuma instalacao necessaria, o app ja esta na imagem. Nao esqueca de enviar o Kenshi pra 'kenshi/' antes do primeiro Start.\"\n",
+            "container": "alpine:3.20",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Transporte",
+            "description": "Protocolo que o servidor usa pra aceitar jogadores (--transport): 'udp' (padrao) ou 'tcp'. Tem que bater com o que os clientes/frpc usam pra se conectar.",
+            "env_variable": "TRANSPORT",
+            "default_value": "udp",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:udp,tcp",
+            "field_type": "text"
+        },
+        {
+            "name": "Modo de Jogadores",
+            "description": "Modo dos assentos antes do primeiro cliente entrar (--player-mode): 'clans' ou 'coop'. So importa na criacao de um mundo novo - um save existente continua no modo que ja estava. Deixe em branco pra usar o padrao do motor.",
+            "env_variable": "PLAYER_MODE",
+            "default_value": "clans",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:coop,clans",
+            "field_type": "text"
+        },
+        {
+            "name": "Maximo de Jogadores",
+            "description": "Limite de assentos (--max-players). 0 = sem limite (ate 500 em servidor dedicado UDP/TCP).",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:0,500",
+            "field_type": "text"
+        },
+        {
+            "name": "Nome do Servidor",
+            "description": "Nome mostrado no navegador de servidores quando 'Listagem Publica' estiver ligada (--server-name, ate 48 caracteres).",
+            "env_variable": "SERVER_NAME",
+            "default_value": "Meitou server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:48",
+            "field_type": "text"
+        },
+        {
+            "name": "Mensagem do Dia",
+            "description": "Mensagem mostrada aos jogadores ao entrar (--motd). Deixe em branco pra nao mostrar nenhuma.",
+            "env_variable": "MOTD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Pausar Quando Vazio",
+            "description": "Para o relogio do mundo enquanto ninguem estiver conectado (--pause-when-empty). Recomendado pra economizar CPU.",
+            "env_variable": "PAUSE_WHEN_EMPTY",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Listagem Publica",
+            "description": "Coloca o servidor no navegador de servidores de todo mundo (--public). So funciona com Transporte=udp e exige que a porta principal esteja liberada no firewall/roteador ate a internet.",
+            "env_variable": "PUBLIC",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Porta Publica (se diferente)",
+            "description": "So preencha se o IP/porta que os jogadores alcancam de fora (ex: atras de outro NAT ou de um tunel como o frps deste repositorio) for diferente da porta principal alocada aqui (--public-port). Deixe em branco na maioria dos casos.",
+            "env_variable": "PUBLIC_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Host Publico (DNS)",
+            "description": "Nome DNS anunciado no navegador de servidores no lugar do IP (--public-host, ex: play.exemplo.com). Precisa de um registro A (nao CNAME) apontando pro IP que de fato anuncia o servidor.",
+            "env_variable": "PUBLIC_HOST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Senha do Admin (Web)",
+            "description": "Senha do login 'admin' no painel web de administracao (MEITOU_ADMIN_PASSWORD). Preencha JUNTO com 'Porta do Admin (Web)' abaixo - as duas sao obrigatorias juntas. Aviso: HTTP Basic manda a senha em texto puro: so exponha com uma senha forte, de preferencia atras de um proxy com HTTPS.",
+            "env_variable": "MEITOU_ADMIN_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:8",
+            "field_type": "text"
+        },
+        {
+            "name": "Porta do Admin (Web)",
+            "description": "Alocacao ADICIONAL onde o painel web de administracao fica disponivel (--admin-port). Preencha junto com 'Senha do Admin (Web)'.",
+            "env_variable": "ADMIN_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Senha do RCON",
+            "description": "Senha do RCON padrao Source (MEITOU_RCON_PASSWORD, mcrcon/rcon-cli/paineis de servidor). Preencha JUNTO com 'Porta do RCON' abaixo. Aviso: o protocolo Source RCON manda a senha em texto puro: use uma senha forte e, se puder, restrinja o acesso por firewall.",
+            "env_variable": "MEITOU_RCON_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:8",
+            "field_type": "text"
+        },
+        {
+            "name": "Porta do RCON",
+            "description": "Alocacao ADICIONAL onde o listener RCON fica disponivel (--rcon-port). Preencha junto com 'Senha do RCON'.",
+            "env_variable": "RCON_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Host Token",
+            "description": "Token de conexao do host (MEITOU_HOST_TOKEN), usado com --stop-with-host em 'Argumentos Extras' abaixo. Deixe em branco se nao for usar esse modo.",
+            "env_variable": "MEITOU_HOST_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Chave de Traducao de Chat",
+            "description": "Chave de API do servico de traducao de chat (MEITOU_CHAT_TRANSLATION_KEY: LibreTranslate, Google ou Azure - configure o servico em 'Argumentos Extras' com --chat-translation). Deixe em branco se nao for usar.",
+            "env_variable": "MEITOU_CHAT_TRANSLATION_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Argumentos Extras",
+            "description": "Qualquer outra flag de meitou/README.md ou do --help do jogo, separadas por espaco - ex: --freeze-offline --no-offline-raids --no-camera-leash --nav-prebake. Repassado direto pro MeitouClient, por ultimo na linha de comando (assim ganha de qualquer flag gerada pelas variaveis acima, se repetida).",
+            "env_variable": "EXTRA_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string",
+            "field_type": "text"
+        }
+    ]
+}

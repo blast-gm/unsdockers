@@ -1,0 +1,41 @@
+name: build meitou-server
+on:
+  workflow_dispatch:
+    inputs:
+      meitou_version:
+        description: "Tag da imagem oficial ghcr.io/vlcekm/meitou-server a usar como base (ex: 0.60.0, latest, nightly)"
+        required: false
+        default: ""
+  push:
+    branches:
+      - main
+    paths:
+      - meitou/**
+jobs:
+  push:
+    name: "unsdockers:meitou_server"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./meitou/server
+          file: ./meitou/server/Dockerfile
+          # A imagem oficial ghcr.io/vlcekm/meitou-server so existe para linux/amd64
+          # (docs/dedicated-server.md "Linux ARM64": nenhum release/imagem nessa arquitetura).
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            ${{ inputs.meitou_version != '' && format('MEITOU_VERSION={0}', inputs.meitou_version) || '' }}
+          tags: |
+            ghcr.io/blast-gm/unsdockers:meitou_server
+            ghcr.io/blast-gm/unsdockers:meitou_server_${{ github.sha }}
